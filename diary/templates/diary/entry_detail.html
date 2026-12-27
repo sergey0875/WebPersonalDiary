@@ -1,0 +1,68 @@
+{% extends 'diary/base.html' %}
+{% load my_tags %}
+
+{% block title %}{{ object.title }} — Мой личный дневник{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+            <div class="card-body p-4 p-md-5">
+
+                <!-- Верхняя панель: автор, дата и категория -->
+                <div class="d-flex justify-content-between align-items-center mb-3 pb-3 border-bottom">
+                    <div>
+                        <span class="fw-semibold text-dark">
+                            {{ object.user.get_full_name|default:object.user.email }}
+                        </span>
+                        <span class="text-muted small ms-2">
+                            {{ object.created_at|date:"d E Y, H:i" }}
+                        </span>
+                        {% if object.category %}
+                            <span class="badge bg-primary bg-opacity-10 text-primary ms-2">
+                                {{ object.category.name }}
+                            </span>
+                        {% endif %}
+                    </div>
+
+                    {% if object.mood %}
+                        <span class="badge bg-light text-dark border fs-6">
+                            {% if object.mood == 5 %}😊 Отличное
+                            {% elif object.mood == 4 %}😌 Спокойное
+                            {% elif object.mood == 3 %}🤔 Задумчивое
+                            {% elif object.mood == 2 %}😴 Уставшее
+                            {% elif object.mood == 1 %}😔 Плохое
+                            {% else %}{{ object.mood }}{% endif %}
+                        </span>
+                    {% endif %}
+                </div>
+
+                <!-- Заголовок и полный текст записи -->
+                <h1 class="h3 fw-bold mb-3">{{ object.title }}</h1>
+
+                {% if object.preview %}
+                    <div class="mb-4 text-center">
+                        <img src="{{ object.preview|media_filter }}" alt="{{ object.title }}" class="img-fluid rounded-3" style="max-height: 400px;">
+                    </div>
+                {% endif %}
+
+                <p class="card-text text-secondary fs-5 mb-4" style="white-space: pre-line;">
+                    {{ object.content }}
+                </p>
+
+                    <div class="d-flex gap-2">
+                        <!-- Кнопки редактирования/удаления показываем только автору -->
+                        {% if user == object.user %}
+                            <a href="{% url 'diary:entry_update' entry.pk %}" class="btn btn-sm btn-outline-primary">Редактировать</a>
+                            <a href="{% url 'diary:entry_delete' entry.pk %}" class="btn btn-sm btn-outline-danger">Удалить</a>
+                        {% endif %}
+
+                        <a href="{% url 'diary:base' %}" class="btn btn-sm btn-secondary">← Назад</a>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,131 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Мой личный дневник{% endblock %}</title>
+    <link href="{% static 'css/bootstrap.min.css' %}" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f8f9fa;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        main {
+            flex: 1;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Навигация -->
+    <nav class="navbar navbar-expand-md navbar-dark bg-dark sticky-top shadow-sm">
+        <div class="container">
+            <a class="navbar-brand fw-bold" href="{% url 'diary:base' %}">📓 Личный дневник</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarDiary">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="navbarDiary">
+                <ul class="navbar-nav me-auto mb-2 mb-md-0">
+                    {% if user.is_authenticated %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'diary:entry_create_list' %}">+ Новая запись</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'diary:base' %}">Мои записи</a>
+                        </li>
+                    {% endif %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'diary:public' %}">Общая лента</a>
+                    </li>
+                </ul>
+
+                <div class="d-flex align-items-center gap-2">
+                    {% if user.is_authenticated %}
+                        <span class="text-light small me-2">{{ user.email }}</span>
+                        <form method="post" action="{% url 'users:logout' %}" class="d-inline">
+                            {% csrf_token %}
+                            <a href="{% url 'users:update' user.pk %}" class="btn btn-outline-light btn-sm">Редактировать профиль</a>
+                            <button type="submit" class="btn btn-outline-light btn-sm">Выйти</button>
+                        </form>
+                    {% else %}
+                        <a href="{% url 'users:login' %}" class="btn btn-outline-light btn-sm">Войти</a>
+                        <a href="{% url 'users:register' %}" class="btn btn-primary btn-sm">Регистрация</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Основной контент -->
+    <main class="container my-4">
+        {% block content %}
+            {% if user.is_authenticated %}
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h4 mb-0">Мои записи</h2>
+                    <a href="{% url 'diary:entry_create_list' %}" class="btn btn-primary">+ Новая запись</a>
+                </div>
+
+                <!-- Форма поиска -->
+                <form method="get" action="{% url 'diary:base' %}" class="d-flex mb-4">
+                    <input
+                        type="search"
+                        name="q"
+                        value="{{ search_query }}"
+                        class="form-control me-2"
+                        placeholder="Поиск по заголовку или тексту..."
+                    >
+                    <button type="submit" class="btn btn-outline-primary">Найти</button>
+                    {% if search_query %}
+                        <a href="{% url 'diary:base' %}" class="btn btn-outline-secondary ms-2">Сбросить</a>
+                    {% endif %}
+                </form>
+
+                {% for entry in entries %}
+                    <div class="card mb-3 shadow-sm border-0">
+                        <div class="card-body">
+                            <h5 class="card-title">{{ entry.title }}</h5>
+                            <p class="card-text text-secondary">{{ entry.content }}</p>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <small class="text-muted">{{ entry.created_at|date:"d.m.Y H:i" }}</small>
+                                <a href="{% url 'diary:entry_detail' entry.pk %}" class="btn btn-link btn-sm text-decoration-none fw-semibold p-0">
+                                    Читать полностью →
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                {% empty %}
+                    <div class="text-center py-5 bg-white rounded-3 border">
+                        {% if search_query %}
+                            <p class="text-muted mb-3">По запросу <strong>«{{ search_query }}»</strong> ничего не найдено.</p>
+                            <a href="{% url 'diary:base' %}" class="btn btn-outline-secondary">Показать все записи</a>
+                        {% else %}
+                            <p class="text-muted mb-3">Записей пока нет.</p>
+                            <a href="{% url 'diary:entry_create_list' %}" class="btn btn-primary">Написать первую запись</a>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            {% else %}
+                <div class="p-5 text-center bg-white rounded-3 border shadow-sm">
+                    <h1 class="h3 fw-bold mb-3">Пространство для ваших мыслей</h1>
+                    <p class="text-muted mb-4">Записывайте события дня, делитесь идеями и возвращайтесь к ним в любое время.</p>
+                    <a href="{% url 'users:login' %}" class="btn btn-primary px-4">Войти и начать</a>
+                </div>
+            {% endif %}
+        {% endblock %}
+    </main>
+
+    <!-- Подвал -->
+    <footer class="bg-white border-top py-3 mt-auto">
+        <div class="container text-center">
+            <span class="text-muted small">📓 Мой личный дневник &copy; 2026</span>
+        </div>
+    </footer>
+
+    <script src="{% static 'js/bootstrap.bundle.min.js' %}"></script>
+</body>
+</html>
