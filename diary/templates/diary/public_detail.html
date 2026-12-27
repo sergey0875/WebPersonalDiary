@@ -1,0 +1,133 @@
+{% extends 'diary/base.html' %}
+{% load my_tags %}
+
+{% block title %}{{ object.title }} — Общая лента{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+
+        <!-- Карточка самой записи -->
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+            <div class="card-body p-4 p-md-5">
+
+                <!-- Верхняя панель: автор, дата и категория -->
+                <div class="d-flex justify-content-between align-items-center mb-3 pb-3 border-bottom">
+                    <div>
+                        <span class="fw-semibold text-dark">
+                            {{ object.user.get_full_name|default:object.user.email }}
+                        </span>
+                        <span class="text-muted small ms-2">
+                            {{ object.created_at|date:"d E Y, H:i" }}
+                        </span>
+                        {% if object.category %}
+                            <span class="badge bg-primary bg-opacity-10 text-primary ms-2">
+                                {{ object.category.name }}
+                            </span>
+                        {% endif %}
+                    </div>
+
+                    {% if object.mood %}
+                        <span class="badge bg-light text-dark border fs-6">
+                            {% if object.mood == 5 %}😊 Отличное
+                            {% elif object.mood == 4 %}😌 Спокойное
+                            {% elif object.mood == 3 %}🤔 Задумчивое
+                            {% elif object.mood == 2 %}😴 Уставшее
+                            {% elif object.mood == 1 %}😔 Плохое
+                            {% else %}{{ object.mood }}{% endif %}
+                        </span>
+                    {% endif %}
+                </div>
+
+                <!-- Заголовок и полный текст записи -->
+                <h1 class="h3 fw-bold mb-3">{{ object.title }}</h1>
+
+                {% if object.preview %}
+                    <div class="mb-4 text-center">
+                        <img src="{{ object.preview|media_filter }}" alt="{{ object.title }}" class="img-fluid rounded-3" style="max-height: 400px;">
+                    </div>
+                {% endif %}
+
+                <p class="card-text text-secondary fs-5 mb-4" style="white-space: pre-line;">
+                    {{ object.content }}
+                </p>
+
+                <!-- Нижняя панель: просмотры и кнопки управления записью -->
+                <div class="d-flex justify-content-between align-items-center pt-3 border-top flex-wrap gap-2">
+                    <span class="text-muted small">👁 Просмотров: {{ object.views_count }}</span>
+
+                    <div class="d-flex gap-2 flex-wrap">
+
+
+                        {% if user == object.user or perms.diary.delete_entry %}
+                            <form action="{% url 'diary:unpublish_entry' object.pk %}" method="post" class="d-inline">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-warning">
+                                    Убрать из общей ленты
+                                </button>
+                            </form>
+                        {% endif %}
+
+                        <a href="{% url 'diary:public' %}" class="btn btn-sm btn-outline-secondary">
+                            ← Назад в общую ленту
+                        </a>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Карточка с формой и списком комментариев -->
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+            <div class="card-body p-4 p-md-5">
+                <h4 class="h5 fw-bold mb-3">Комментарии ({{ comments.count }})</h4>
+
+                <!-- Форма добавления комментария -->
+                {% if user.is_authenticated %}
+                    <form action="{% url 'diary:comment' object.pk %}" method="post" class="mb-4">
+                        {% csrf_token %}
+                        <div class="mb-2">
+                            <textarea name="text" rows="3" class="form-control" placeholder="Напишите комментарий..." required></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-sm">Отправить</button>
+                    </form>
+                {% else %}
+                    <p class="text-muted small mb-4">Чтобы оставить комментарий, пожалуйста, войдите в аккаунт.</p>
+                {% endif %}
+
+                <!-- Список оставленных комментариев -->
+                <div class="comments-list">
+                    {% for comment in comments %}
+                        <div class="border-bottom py-3">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <div>
+                                    <strong class="text-dark">
+                                        {{ comment.user.get_full_name|default:comment.user.email }}
+                                    </strong>
+                                    {% if comment.created_at %}
+                                        <small class="text-muted ms-2">{{ comment.created_at|date:"d.m.Y H:i" }}</small>
+                                    {% endif %}
+                                </div>
+
+                                <!-- Кнопка удаления своего комментария -->
+                               {% if user == comment.user or perms.diary.delete_comment %}
+    <a href="{% url 'diary:comment_delete' comment.pk %}" class="btn btn-sm btn-link text-danger text-decoration-none p-0">
+        Удалить
+    </a>
+{% endif %}
+
+                            </div>
+
+                            <p class="mb-0 text-secondary" style="white-space: pre-line;">{{ comment.text }}</p>
+                        </div>
+                    {% empty %}
+                        <p class="text-muted mb-0">Комментариев пока нет. Будьте первым!</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
